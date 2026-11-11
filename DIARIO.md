@@ -345,3 +345,40 @@ Las partidas siguen acabando sobre todo contra su cuerpo (54 %). En el --watch (
 **Decisión.** Con los datos de cinco semillas, no puedo decir que el baseline mejore el rendimiento medio, ni que haga el aprendizaje más estable. Los hundimientos siguen ahí, así que creo que el problema no es solo el ruido de la señal, sino que algunos pasos de aprendizaje son demasiado grandes y hacen que la política olvide lo aprendido. Una forma de comprobarlo sería bajar la tasa de aprendizaje.
 
 Antes de eso, hago la comparación con A2C y PPO, que es obligatoria, usando el mismo diseño de observación y recompensa. Así sabré cuánto margen hay entre mi REINFORCE y algoritmos más avanzados con el mismo diseño.
+
+---
+
+## Iteración 10 · `it10_ref`
+
+**Hipótesis.** Mi REINFORCE llega a unas 9 manzanas de media, pero con muchísima diferencia entre semillas, algunas llegan a 19–21 y otras se hunden y no se recuperan. Quiero saber si ese límite es del algoritmo o de mi diseño. PPO limita cuánto puede cambiar la política en cada actualización, y A2C usa un crítico que corrige la estimación cada pocos pasos en lugar de esperar al final de la partida. Si el problema de mi agente son los hundimientos, estos algoritmos deberían ser más estables con el mismo diseño.
+
+**Cambio.** Cambio el algoritmo. A2C y PPO de Stable-Baselines3, con sus valores por defecto. Mismo diseño que en la it08 y la it09 (mi observación con el contador de hambre y la recompensa sparse), cinco semillas y 200.000 pasos. Comparo con la it08 y la it09.
+
+```
+python lab_3_3_referencia_sb3.py --obs custom --reward sparse --seeds 0-4 --steps 200000 --tag it10_ref
+```
+
+**Predicción.** Espero que los dos superen a mi REINFORCE, sobre todo PPO, entre 12 y 20 manzanas, cerca de las 20 que dicen las diapositivas. A2C creo que quedará algo por debajo de PPO. Más que la media, lo que espero es que sus semillas se parezcan mucho más entre sí, con intervalos bastante más estrechos que los de la it08 y la it09, porque deberían tener menos hundimientos.
+
+En cómo acaban las partidas espero lo mismo que con mi agente, la mayoría contra el cuerpo, porque la observación es la misma y la serpiente sigue viendo solo la casilla de al lado. Si come más, se hará más larga y será aún más fácil que se encierre.
+
+Si PPO y A2C se quedan también en unas 9 manzanas, querrá decir que el límite está en mi diseño y no en el algoritmo. Si llegan a unas 20, el diseño es bueno y lo que limita a mi agente es la inestabilidad de REINFORCE.
+
+**Resultado.**
+
+| Iteración | Algoritmo | Manzanas | IC 95 % | IQM | Pared | Cuerpo | Hambre |
+|---|---|---|---|---|---|---|---|
+| it08_final_sin_baseline | REINFORCE | 9,00 | [5,66, 12,34] | 9,22 | 6 % | 60 % | 34 % |
+| it09_final_con_baseline | REINFORCE + baseline | 9,44 | [4,02, 14,86] | 8,95 | 2 % | 54 % | 44 % |
+| it10_ref_a2c | A2C | 12,88 | [11,30, 14,51] | 12,79 | 0 % | 99 % | 1 % |
+| it10_ref_ppo | PPO | 22,00 | [21,12, 22,86] | 22,12 | 0 % | 100 % | 0 % |
+
+Con exactamente el mismo diseño, PPO llega a 22 manzanas por partida y A2C a casi 13, frente a las 9 de mi REINFORCE. Lo más llamativo de PPO no es solo la media, sino lo constante que es: las cinco semillas acaban entre 21,55 y 22,40 manzanas, y su intervalo es muy estrecho. A2C queda en medio: también tiene algún bajón (la semilla 2 pasó de 15,25 a 7,50 manzanas), pero mucho menos que REINFORCE, y su intervalo es bastante más estrecho que el mío.
+
+En la gráfica de las cuatro configuraciones se ve claro: PPO sube muy rápido (casi 13 manzanas a los 25.000 pasos) y se mantiene arriba, mientras que mi REINFORCE va subiendo despacio y con intervalos muy anchos. (La curva de la it08 acaba en 175.000 pasos y da 8,37 en lugar de 9,00 porque plot_results.py recorta todas las semillas al último punto común. Uso las cifras de diario.py.)
+
+También ha cambiado cómo acaban las partidas, con PPO el 100 % acaba contra su cuerpo y el hambre desaparece por completo. Con A2C, el 99 %.
+
+**Decisión.** Esto responde a la pregunta de esta iteración: el diseño es bueno, porque con un algoritmo más estable llega a unas 22 manzanas, lo que dicen las diapositivas. Lo que limita a mi agente es la inestabilidad de REINFORCE: los hundimientos que vi en la it08 y la it09. Encaja con mi sospecha de la it09: PPO limita cuánto puede cambiar la política en cada actualización, que es justo lo que creo que le falta a mi REINFORCE.
+
+Además, ahora sé cuál es el límite del diseño: cuando el algoritmo deja de ser un problema, la serpiente muere siempre contra su cuerpo, porque solo ve la casilla de al lado y no sabe que se está encerrando. Para mejorar más, habría que darle información de más lejos, por ejemplo cuántas casillas libres tiene en cada dirección.
