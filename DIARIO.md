@@ -382,3 +382,42 @@ También ha cambiado cómo acaban las partidas, con PPO el 100 % acaba contra su
 **Decisión.** Esto responde a la pregunta de esta iteración: el diseño es bueno, porque con un algoritmo más estable llega a unas 22 manzanas, lo que dicen las diapositivas. Lo que limita a mi agente es la inestabilidad de REINFORCE: los hundimientos que vi en la it08 y la it09. Encaja con mi sospecha de la it09: PPO limita cuánto puede cambiar la política en cada actualización, que es justo lo que creo que le falta a mi REINFORCE.
 
 Además, ahora sé cuál es el límite del diseño: cuando el algoritmo deja de ser un problema, la serpiente muere siempre contra su cuerpo, porque solo ve la casilla de al lado y no sabe que se está encerrando. Para mejorar más, habría que darle información de más lejos, por ejemplo cuántas casillas libres tiene en cada dirección.
+
+--- 
+
+## Iteración 11 · `it11_lr_menor`
+
+**Hipótesis.** En la it08 y la it09 vi hundimientos bruscos, la semilla 3 de la it08 pasó de 9,30 a 1,30 manzanas de una evaluación a la siguiente. El baseline no los evitó, pero PPO, con el mismo diseño, no los tiene. PPO limita cuánto puede cambiar la política en cada actualización, así que creo que a mi REINFORCE le pasa lo contrario: algunas actualizaciones son demasiado grandes y le hacen olvidar lo aprendido. Si reduzco el tamaño de cada paso de aprendizaje, debería haber menos hundimientos.
+
+**Cambio.** Bajo la tasa de aprendizaje de la política a la mitad, de 0,001 a 0,0005 (`--lr 0.0005`). Todo lo demás igual que en la it08: misma observación, recompensa sparse, sin baseline, cinco semillas y 200.000 pasos. Comparo con la it08.
+
+```
+python lab_3_3_reinforce.py --obs custom --reward sparse --lr 0.0005 --seeds 0-4 --steps 200000 --tag it11_lr_menor
+```
+
+**Predicción.** Espero curvas más suaves, con menos caídas bruscas como la de la semilla 3, y por eso un intervalo de confianza más estrecho que el de la it08.
+
+En la media no espero una mejora clara, entre 7 y 10 manzanas. Con pasos más pequeños, el agente aprende más despacio, así que al principio irá por detrás de la it08, y puede que con 200.000 pasos no le dé tiempo a alcanzarla. Es decir, espero ganar estabilidad a cambio de velocidad.
+
+En cómo acaban las partidas espero lo mismo que en la it08, la mayoría contra el cuerpo. Si alguna semilla aprende poco, puede subir algo el hambre, como pasaba en las iteraciones en las que el agente estaba menos entrenado.
+
+Si los hundimientos siguen igual, querrá decir que no se deben al tamaño del paso, sino al ruido propio de REINFORCE. Cada actualización se basa en solo ocho partidas, y algunas pueden salir muy distintas por azar. 
+
+**Resultado.**
+
+| Iteración | Tasa de aprendizaje | Manzanas | IC 95 % | IQM | Pared | Cuerpo | Hambre |
+|---|---|---|---|---|---|---|---|
+| it08_final_sin_baseline | 0,001 | 9,00 | [5,66, 12,34] | 9,22 | 6 % | 60 % | 34 % |
+| it11_lr_menor | 0,0005 | 5,86 | [1,84, 9,88] | 5,01 | 1 % | 30 % | 69 % |
+
+(En la tabla de diario.py pone que cambia el algoritmo porque compara con la fila de PPO. Respecto a la it08, solo cambia la tasa de aprendizaje.)
+
+Bajar la tasa de aprendizaje ha hecho que el agente aprenda muchísimo más despacio, más de lo que esperaba. Durante casi todo el entrenamiento la media se queda por debajo de 2 manzanas, mientras que la it08 ya estaba en 8 a los 75.000 pasos. Al final llega a 5,86 manzanas, por debajo de la it08, y con un intervalo incluso más ancho.
+
+Mirando cada semilla se ven dos grupos. Tres semillas (la 1, la 2 y la 3) estuvieron casi todo el entrenamiento comiendo muy poco y de repente despegaron al final, hasta 11–21 manzanas. En el --watch juegan bien, la semilla 3, por ejemplo, sacó 14, 13 y 14 manzanas. Las otras dos (la 0 y la 4) no llegaron a despegar. Acaban con menos de 2 manzanas y en el --watch casi todas sus partidas terminan por hambre. Por eso el hambre sube al 69 %.
+
+Sobre los hundimientos, no puedo sacar una conclusión clara. No hay caídas tan fuertes como la de la semilla 3 en la it08, pero la semilla 1 sí bajó de 20,95 a 15,20 manzanas. Además, la mayoría de semillas apenas tuvieron tiempo de aprender, así que tampoco tuvieron ocasión de hundirse.
+
+**Decisión.** Descarto esta tasa de aprendizaje y me quedo con la de 0,001. Con 200.000 pasos, ir más despacio cuesta demasiado.
+
+Esta iteración me ha enseñado algo que no había visto, la diferencia entre semillas no viene solo de los hundimientos, sino también de cuándo despega cada una. Hay una primera fase en la que el agente casi no come, y lo que tarda en salir de ella depende mucho del azar. Con una tasa más pequeña esa fase se alarga, y dos semillas ni siquiera llegaron a salir. Para comprobar si los hundimientos dependen del tamaño del paso, haría falta entrenar bastante más tiempo con esta tasa. Otra idea para reducir la variabilidad sería usar más partidas en cada actualización (--batch-episodes), para que cada paso se base en una estimación con menos ruido.
