@@ -99,7 +99,7 @@ Para más adelante me apunto el problema del hambre. Mi sospecha es que, como la
 
 ---
 
-## Iteración 3 · `it02_sin_vecinas`
+## Iteración 3 · `it03_sin_vecinas`
 
 **Hipótesis.** En la it02 el agente dejó de chocar contra la pared y pasó a comer casi 6 manzanas por partida. Creo que eso se debe sobre todo a las casillas de alrededor, que son las que le avisan de que tiene algo al lado. Pero como añadí tres partes a la vez, no lo sé seguro. Quiero comprobar cuánto aporta esa parte quitándola.
 
@@ -132,3 +132,40 @@ Creo que la explicación está en la recompensa. Con la recompensa sparse, choca
 **Decisión.** Vuelvo a la observación completa de la it02: las casillas de alrededor son imprescindibles.
 
 Además, esta iteración me ha hecho ver algo importante, con la recompensa sparse, quedarse dando vueltas no tiene ningún castigo. Eso probablemente explica también por qué en la it02 el 73 % de las partidas acababan por hambre. Así que en la siguiente iteración voy a cambiar la recompensa para que morirse de hambre deje de salir gratis, manteniendo la observación completa. Si tengo razón, debería bajar el hambre y subir el número de manzanas.
+
+---
+
+## Iteración 4 · `it04_castigo_hambre`
+
+**Hipótesis.** En la it03 vi que, con la recompensa sparse, morirse de hambre no tiene ningún castigo (0), mientras que chocar cuesta −1. Para el agente, dar vueltas sin comer es más seguro que arriesgarse, y creo que por eso en la it02 el 73 % de las partidas acababan por hambre. Si morirse de hambre deja de ser gratis, el agente debería dejar de quedarse dando vueltas y arriesgarse más a ir a por la manzana.
+
+**Cambio.** Implemento mi propia recompensa (TODO 7, `--reward custom`). Es igual que la sparse (+1 por manzana, −1 por chocar), con una sola diferencia, si la partida acaba por hambre, el último paso da −1 en vez de 0. Es decir, morirse de hambre cuesta lo mismo que chocar. 
+
+La observación es la completa de la it02 y el resto sigue igual. Comparo con la it02.
+
+```
+python lab_3_3_reinforce.py --obs custom --reward custom --seeds 0,1 --steps 100000 --tag it04_castigo_hambre
+```
+
+**Predicción.** Espero que bajen las partidas por hambre, del 73 % de la it02 a algo como un 30–50 %, y que suban las manzanas a entre 6 y 10. Como el agente se arriesgará más, creo que subirán los choques contra el cuerpo.
+
+Pero no espero un cambio enorme, por una razón, el castigo llega al final, después de 144 pasos sin comer. Visto desde el principio de la vuelta, el agente apenas nota el castigo. Si el hambre casi no baja, sabré que el castigo llega demasiado tarde y la siguiente idea sería repartirlo a lo largo del tiempo sin comer, en vez de darlo todo al final.
+
+Ya no puedo comparar el retorno con las iteraciones anteriores, porque he cambiado la recompensa. Me fijaré solo en las manzanas y en cómo acaban las partidas.
+
+**Resultado.**
+
+| Iteración | Manzanas | IC 95 % | IQM | Pared | Cuerpo | Hambre |
+|---|---|---|---|---|---|---|
+| it02_obs_propia | 5,77 | [2,17, 9,38] | 5,77 | 0 % | 27 % | 73 % |
+| it04_castigo_hambre | 3,58 | [1,95, 5,20] | 3,58 | 2 % | 22 % | 77 % |
+
+(En la tabla de diario.py pone que cambian la recompensa y el código de la observación, pero es porque compara con la it03, que tenía las casillas de alrededor quitadas. Respecto a la it02, solo cambia la recompensa.)
+
+El castigo por hambre no ha servido de nada. Las partidas siguen acabando por hambre igual que antes (77 % frente a 73 %), y las manzanas han bajado un poco, pero los intervalos se solapan mucho, así que no puedo decir que haya empeorado: simplemente no ha cambiado nada claro. En el --watch, dos de las tres partidas acabaron por hambre (con 4 y 1 manzanas) y una contra el cuerpo (con 7).
+
+Esto encaja con lo que me temía en la predicción: el castigo llega al final, después de 144 pasos sin comer, y con γ = 0,99 eso pesa muy poco visto desde el principio (0,99^144 ≈ 0,24). El agente casi no lo nota.
+
+Además, el entrenamiento sigue siendo muy inestable. La semilla 0 estuvo atascada en 0,30 manzanas hasta los 75.000 pasos y luego saltó a 5,25. La semilla 1 llegó a 7,65 y acabó en 3,10. Con tanta variación y solo dos semillas, es difícil ver si un cambio pequeño ayuda o no.
+
+**Decisión.** Descarto esta recompensa tal como está, porque no mejora respecto a la it02. Pero la idea de fondo me sigue pareciendo buena: el problema no es castigar el hambre, sino que el castigo llega demasiado tarde. En la siguiente iteración voy a repartir el castigo a lo largo del tiempo que pasa sin comer, en lugar de darlo todo al final, para que el agente lo note desde el principio. Si no funciona tampoco, pasaré al baseline para atacar la inestabilidad.

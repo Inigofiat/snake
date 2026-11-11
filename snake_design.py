@@ -48,7 +48,7 @@ class SnakeObservation(gym.ObservationWrapper):
     # Al cambiar uno, design_fingerprint() cambia y diario.py lo detecta.
     USE_APPLE = True       # (dx, dy) de la manzana relativos a la cabeza       -> 2 valores
     USE_DIRECTION = True   # dirección actual en one-hot                        -> 4 valores
-    USE_NEIGHBORS = False   # ¿casilla vecina ocupada? (pared/cuerpo) [calculado] -> 4 valores
+    USE_NEIGHBORS = True   # ¿casilla vecina ocupada? (pared/cuerpo) [calculado] -> 4 valores
 
     def __init__(self, env: gym.Env):
         super().__init__(env)
@@ -94,12 +94,16 @@ class SnakeReward(gym.Wrapper):
     Podéis quedaros con "sparse" si lo justificáis; cambiar la recompensa es una iteración
     más del diario. Si la cambiáis, comprobad que las manzanas suben, no solo el retorno.
     """
+    
+    CASTIGO_HAMBRE = -1.0
 
     def step(self, action):
         obs, reward, terminated, truncated, info = self.env.step(action)
         # TODO 7: modificad `reward` usando el estado de self.env.unwrapped e `info`.
-        raise NotImplementedError("TODO 7: define tu recompensa")
+        if truncated and info.get("fin") == "hambre":
+            reward = self.CASTIGO_HAMBRE
         return obs, reward, terminated, truncated, info
+        raise NotImplementedError("TODO 7: define tu recompensa")
 
 
 # =========================================================================== (hecho)
