@@ -266,6 +266,43 @@ Hay dos cosas que podrían salir distinto. La red de valor necesita tiempo para 
 
 El baseline no ha mejorado nada, al menos con dos semillas y 100.000 pasos. Las manzanas bajan de 7,69 a 3,48, aunque los intervalos se solapan, así que tampoco puedo decir que empeore de verdad. Las dos semillas siguen siendo muy distintas: la semilla 0 se queda en 1,20 manzanas y la semilla 1 llega a 7,65. El hambre vuelve a subir al 69 %, probablemente porque el agente ha aprendido menos y se queda más veces dando vueltas. En el --watch (semilla 0) salieron 2, 0 y 0 manzanas.
 
-Hay un detalle que encaja con lo que me temía: la semilla 0 aprende muy despacio, pero sin altibajos (0,35, 0,40, 1,15, 1,20). La red de valor necesita tiempo para aprender a estimar, y al principio sus estimaciones son malas, así que es posible que con 100.000 pasos no le haya dado tiempo a ayudar.
+Hay un detalle que encaja con lo que me temía, la semilla 0 aprende muy despacio, pero sin altibajos (0,35, 0,40, 1,15, 1,20). La red de valor necesita tiempo para aprender a estimar, y al principio sus estimaciones son malas, así que es posible que con 100.000 pasos no le haya dado tiempo a ayudar.
 
 **Decisión.** Con dos semillas tan distintas no puedo sacar una conclusión sobre el baseline. Como la comparación con y sin baseline hay que hacerla de todas formas con cinco semillas, paso a la fase de confirmación con mi mejor configuración (la de la it06): primero sin baseline y después con baseline, las dos con cinco semillas y 200.000 pasos. Así tendré más datos y más tiempo de entrenamiento para que la red de valor pueda aprender.
+
+---
+
+## Iteración 8 · `it08_final_sin_baseline`
+
+**Hipótesis.** La mejor configuración que he encontrado es la de la it06. Mi observación con el contador de hambre y la recompensa sparse. Pero solo la he probado con dos semillas y 100.000 pasos, y los resultados variaban muchísimo de una semilla a otra. Quiero confirmar cuánto rinde de verdad con más semillas y con el doble de entrenamiento, que es lo que pide el enunciado para sacar conclusiones.
+
+**Cambio.** Misma configuración que la it06, pero con 5 semillas (0 a 4) y 200.000 pasos. Sin baseline. Esto me servirá también como referencia para compararla con la versión con baseline en la siguiente iteración.
+
+```
+python lab_3_3_reinforce.py --obs custom --reward sparse --seeds 0-4 --steps 200000 --tag it08_final_sin_baseline
+```
+
+**Predicción.** Con el doble de entrenamiento espero más manzanas que en la it06, una media de entre 8 y 12. En la it05 y la it06 vi que las curvas seguían subiendo al llegar a los 100.000 pasos, así que todavía tenía margen. En las diapositivas dicen que con una buena observación se pasa de 10 en 200.000 pasos, y creo que voy a estar cerca.
+
+Espero que las semillas sigan siendo bastante distintas entre sí, porque REINFORCE es muy inestable, alguna puede quedarse en 3 o 4 manzanas y otra pasar de 15. Por eso creo que el intervalo de confianza será ancho, y que el IQM saldrá algo por debajo de la media si hay alguna semilla muy buena que la tira hacia arriba.
+
+En cuanto a cómo acaban las partidas, espero que la mayoría acaben contra su cuerpo (alrededor de la mitad o más) y el resto por hambre, porque cuanto más come, más larga es la serpiente y más fácil es que se encierre. Contra la pared casi ninguna.
+
+**Resultado.**
+
+| Iteración | Semillas | Pasos | Manzanas | IC 95 % | IQM | Pared | Cuerpo | Hambre |
+|---|---|---|---|---|---|---|---|---|
+| it06_contador_hambre | 2 | 100.000 | 7,69 | [2,28, 13,10] | 7,69 | 2 % | 45 % | 52 % |
+| it08_final_sin_baseline | 5 | 200.000 | 9,00 | [5,66, 12,34] | 9,22 | 6 % | 60 % | 34 % |
+
+Con cinco semillas y el doble de entrenamiento, mi configuración llega a 9 manzanas por partida de media, dentro de lo que esperaba. Es algo menos que las más de 10 de las diapositivas, pero el intervalo llega hasta 12,34, así que no está lejos.
+
+Las semillas siguen siendo muy distintas. En la última evaluación sacaron 8,00, 9,70, 13,30, 4,60 y 6,55 manzanas. La semilla 3 es la más llamativa, llegó a 9,60 manzanas y en la siguiente evaluación se hundió hasta 1,30, y después ya no se recuperó del todo. La semilla 1 también sube y baja mucho (llegó a 17,70 y acabó en 9,70). Es decir, el agente aprende, pero a veces una actualización le hace olvidar lo aprendido.
+
+Me equivoqué con el IQM. Pensaba que una semilla muy buena inflaría la media, pero ha pasado lo contrario. Es la semilla 3, la peor, la que tira de la media hacia abajo, y por eso el IQM (9,22) sale algo por encima de la media (9,00).
+
+Las partidas acaban sobre todo contra su cuerpo (60 %), y el hambre baja al 34 %. Como esperaba, el límite ahora es que la serpiente crece y se encierra, porque solo ve la casilla de al lado. En el --watch (semilla 0) salieron 6, 6 y 15 manzanas, una partida acabó contra la pared y dos contra el cuerpo.
+
+Un detalle que me da confianza en los datos. Los primeros 100.000 pasos de las semillas 0 y 1 son idénticos a los de la it06. Con la misma semilla, el resultado se repite.
+
+**Decisión.** Esta es mi configuración final sin baseline y la referencia para comparar. El problema que más se nota es la inestabilidad. Hundimientos como el de la semilla 3 tiran de la media hacia abajo. En la siguiente iteración pruebo exactamente lo mismo con baseline, con cinco semillas y 200.000 pasos, para ver si ahora, con más tiempo de entrenamiento, la red de valor consigue que el aprendizaje sea más estable.
