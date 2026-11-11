@@ -99,6 +99,36 @@ Para más adelante me apunto el problema del hambre. Mi sospecha es que, como la
 
 ---
 
-## Iteración 3 · `it02_obs_propia`
+## Iteración 3 · `it02_sin_vecinas`
 
-(Copiad la ficha para cada iteración nueva.)
+**Hipótesis.** En la it02 el agente dejó de chocar contra la pared y pasó a comer casi 6 manzanas por partida. Creo que eso se debe sobre todo a las casillas de alrededor, que son las que le avisan de que tiene algo al lado. Pero como añadí tres partes a la vez, no lo sé seguro. Quiero comprobar cuánto aporta esa parte quitándola.
+
+**Cambio.** Quito las casillas de alrededor de la observación (`USE_NEIGHBORS = False`). Se queda solo con la posición de la manzana respecto a la cabeza y la dirección actual: 6 valores en lugar de 10. Todo lo demás igual que en la it02.
+
+```
+python lab_3_3_reinforce.py --obs custom --reward sparse --seeds 0,1 --steps 100000 --tag it03_sin_vecinas
+```
+
+**Predicción.** Espero que coma bastante menos que en la it02, entre 1 y 3 manzanas por partida, pero más que en la it01, porque al menos sabe dónde está la manzana.
+
+Al pensarlo con más calma, no creo que vuelva el 100 % de choques contra la pared de la it01. Ahora no tiene ninguna forma de saber dónde están las paredes, pero si aprende a ir directo hacia la manzana, no necesita acercarse a ellas, porque la manzana siempre está dentro del tablero. Así que espero que vuelvan algunos choques contra la pared, pero que la mayoría de las partidas acaben contra su propio cuerpo, no ve dónde está, y en cuanto crezca un poco se chocará consigo mismo. También espero menos partidas por hambre que en la it02, porque se morirá antes.
+
+Si las manzanas apenas bajan respecto a la it02, querrá decir que las casillas de alrededor no eran tan importantes y que lo que de verdad le ayudó fue saber dónde está la manzana.
+
+**Resultado.**
+
+| Iteración | Manzanas | IC 95 % | IQM | Pared | Cuerpo | Hambre |
+|---|---|---|---|---|---|---|
+| it01_original | 0,09 | [0,07, 0,12] | 0,09 | 100 % | 0 % | 0 % |
+| it02_obs_propia | 5,77 | [2,17, 9,38] | 5,77 | 0 % | 27 % | 73 % |
+| it03_sin_vecinas | 0,27 | [0,15, 0,38] | 0,27 | 0 % | 4 % | 96 % |
+
+Sin las casillas de alrededor, el agente se hunde: pasa de 5,77 a 0,27 manzanas. Así que esa parte de la observación era la clave de la mejora de la it02.
+
+Lo que no esperaba es cómo acaban las partidas. Pensaba que volvería a chocar, pero no choca nunca contra la pared y casi nunca contra su cuerpo, el 96 % de las partidas acaban por hambre. En el --watch las tres partidas acabaron igual, por hambre, con 0, 0 y 1 manzanas.
+
+Creo que la explicación está en la recompensa. Con la recompensa sparse, chocar cuesta −1, pero morirse de hambre cuesta 0. Para el agente, morirse de hambre es mejor que chocar. Como sin las casillas de alrededor moverse hacia la manzana es arriesgado, ha aprendido a dar vueltas sin chocar hasta que se acaba el tiempo. El retorno lo confirma, es casi igual al número de manzanas, así que casi ninguna partida recibe el −1 del choque.
+
+**Decisión.** Vuelvo a la observación completa de la it02: las casillas de alrededor son imprescindibles.
+
+Además, esta iteración me ha hecho ver algo importante, con la recompensa sparse, quedarse dando vueltas no tiene ningún castigo. Eso probablemente explica también por qué en la it02 el 73 % de las partidas acababan por hambre. Así que en la siguiente iteración voy a cambiar la recompensa para que morirse de hambre deje de salir gratis, manteniendo la observación completa. Si tengo razón, debería bajar el hambre y subir el número de manzanas.

@@ -48,7 +48,7 @@ class SnakeObservation(gym.ObservationWrapper):
     # Al cambiar uno, design_fingerprint() cambia y diario.py lo detecta.
     USE_APPLE = True       # (dx, dy) de la manzana relativos a la cabeza       -> 2 valores
     USE_DIRECTION = True   # dirección actual en one-hot                        -> 4 valores
-    USE_NEIGHBORS = True   # ¿casilla vecina ocupada? (pared/cuerpo) [calculado] -> 4 valores
+    USE_NEIGHBORS = False   # ¿casilla vecina ocupada? (pared/cuerpo) [calculado] -> 4 valores
 
     def __init__(self, env: gym.Env):
         super().__init__(env)
