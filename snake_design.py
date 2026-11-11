@@ -49,11 +49,13 @@ class SnakeObservation(gym.ObservationWrapper):
     USE_APPLE = True       # (dx, dy) de la manzana relativos a la cabeza       -> 2 valores
     USE_DIRECTION = True   # dirección actual en one-hot                        -> 4 valores
     USE_NEIGHBORS = True   # ¿casilla vecina ocupada? (pared/cuerpo) [calculado] -> 4 valores
+    
+    USE_HUNGER = True
 
     def __init__(self, env: gym.Env):
         super().__init__(env)
         n = len(MOVES)
-        size = 2 * self.USE_APPLE + n * self.USE_DIRECTION + n * self.USE_NEIGHBORS
+        size = 2 * self.USE_APPLE + n * self.USE_DIRECTION + n * self.USE_NEIGHBORS + 1 * self.USE_HUNGER
         self.observation_space = spaces.Box(low=-1.0, high=1.0, shape=(size,), dtype=np.float32)
 
     def observation(self, obs: np.ndarray) -> np.ndarray:
@@ -81,6 +83,9 @@ class SnakeObservation(gym.ObservationWrapper):
 
         # Al chocar contra la pared, la cabeza queda fuera del tablero en el último paso
         # y (dx, dy) podría salirse de [-1, 1]: se recorta para respetar observation_space.
+        
+        if self.USE_HUNGER:
+            feats.append(u.steps_since_apple / u.max_hunger)
         return np.clip(np.array(feats, dtype=np.float32), -1.0, 1.0)
 
 

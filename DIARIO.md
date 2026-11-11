@@ -205,3 +205,40 @@ En la última evaluación las dos semillas llegaron a unas 7 manzanas (7,00 y 6,
 **Decisión.** Descarto la recompensa propia y vuelvo a la sparse. He probado dos formas de castigar el hambre y ninguna mejora respecto a la it02, así que prefiero quedarme con la recompensa más sencilla.
 
 Creo que el problema del hambre está en la observación. En la evaluación la serpiente elige siempre la acción más probable, y mi observación no tiene memoria, no sabe cuánto tiempo lleva sin comer. Si vuelve a una situación que ya ha visto, hace exactamente lo mismo y se queda en un bucle. En la siguiente iteración voy a añadir a la observación cuántos pasos lleva sin comer. Así la situación no se repite exactamente (ese número va cambiando) y además el agente puede aprender a actuar de otra forma cuando lleva mucho tiempo sin comer.
+
+---
+
+## Iteración 6 · `it06_contador_hambre`
+
+**Hipótesis.** En las it02, it04 y it05 el hambre está siempre en torno al 75 %, aunque cambie la recompensa. Creo que el problema está en la observación, en la evaluación la serpiente elige siempre la acción más probable, y mi observación no tiene memoria. Si vuelve a una situación que ya ha visto, hace exactamente lo mismo y se queda dando vueltas para siempre. Si le digo cuánto tiempo lleva sin comer, la situación ya no se repite exactamente (ese número cambia en cada paso) y además puede aprender a cambiar de comportamiento cuando lleva mucho tiempo sin comer.
+
+**Cambio.** Añado un rasgo a la observación de la it02, los pasos que lleva sin comer, divididos por el límite de hambre (144), para que quede entre 0 y 1. La observación pasa de 10 a 11 valores. Vuelvo a la recompensa sparse y todo lo demás sigue igual. Comparo con la it02.
+
+```
+python lab_3_3_reinforce.py --obs custom --reward sparse --seeds 0,1 --steps 100000 --tag it06_contador_hambre
+```
+
+**Predicción.** Si tengo razón con lo de los bucles, el hambre debería bajar bastante, del 73 % de la it02 a algo como el 30–50 %, y las manzanas subir a entre 6 y 10. Como la serpiente se moverá más y crecerá más, espero que suban los choques contra su cuerpo.
+
+Tengo una duda: con la recompensa sparse, morirse de hambre no tiene castigo. El agente solo aprenderá a usar el contador si eso le ayuda a comer más manzanas. Puede que lo ignore, y entonces no cambiaría nada.
+
+Si el hambre sigue en torno al 75 %, querrá decir que los bucles no son la explicación o que el agente no aprende a usar el contador. En ese caso pasaría al baseline para atacar la inestabilidad del entrenamiento.
+
+**Resultado.**
+
+| Iteración | Manzanas | IC 95 % | IQM | Pared | Cuerpo | Hambre |
+|---|---|---|---|---|---|---|
+| it02_obs_propia | 5,77 | [2,17, 9,38] | 5,77 | 0 % | 27 % | 73 % |
+| it06_contador_hambre | 7,69 | [2,28, 13,10] | 7,69 | 2 % | 45 % | 52 % |
+
+(La tabla de diario.py dice que cambian la recompensa y la observación porque compara con la it05. Respecto a la it02, solo he añadido el contador de hambre.)
+
+Por fin el hambre se mueve, baja del 73 % al 52 %, después de tres iteraciones en las que estaba siempre en torno al 75 %. A cambio suben los choques contra su cuerpo (del 27 % al 45 %), que era lo que esperaba. Ahora se mueve más, crece más y acaba chocándose consigo misma. Las manzanas suben de 5,77 a 7,69. En el --watch se ve claro, las tres partidas acabaron contra el cuerpo (con 5, 6 y 12 manzanas) y ninguna por hambre. Ya no se queda dando vueltas.
+
+Los intervalos de la it02 y la it06 se solapan bastante, así que con dos semillas no puedo asegurar que sea mejor. Lo que más ensancha el intervalo es la diferencia entre semillas. La semilla 1 llegó a 13,50 manzanas y la semilla 0 se quedó en 4,25.
+
+**Decisión.** Me quedo con el contador de hambre: el cambio en cómo acaban las partidas apoya la idea de los bucles, aunque la mejora en manzanas la tendré que confirmar con cinco semillas.
+
+Ahora el problema más evidente es la inestabilidad: con la misma configuración, una semilla come el triple que la otra. En la siguiente iteración voy a probar el baseline, que sirve precisamente para reducir la variabilidad del aprendizaje.
+
+---
