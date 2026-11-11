@@ -100,8 +100,8 @@ class SnakeReward(gym.Wrapper):
     def step(self, action):
         obs, reward, terminated, truncated, info = self.env.step(action)
         # TODO 7: modificad `reward` usando el estado de self.env.unwrapped e `info`.
-        if truncated and info.get("fin") == "hambre":
-            reward = self.CASTIGO_HAMBRE
+        if reward == 0.0:
+            reward += self.CASTIGO_HAMBRE / self.env.unwrapped.max_hunger
         return obs, reward, terminated, truncated, info
         raise NotImplementedError("TODO 7: define tu recompensa")
 

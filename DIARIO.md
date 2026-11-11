@@ -164,8 +164,44 @@ Ya no puedo comparar el retorno con las iteraciones anteriores, porque he cambia
 
 El castigo por hambre no ha servido de nada. Las partidas siguen acabando por hambre igual que antes (77 % frente a 73 %), y las manzanas han bajado un poco, pero los intervalos se solapan mucho, así que no puedo decir que haya empeorado: simplemente no ha cambiado nada claro. En el --watch, dos de las tres partidas acabaron por hambre (con 4 y 1 manzanas) y una contra el cuerpo (con 7).
 
-Esto encaja con lo que me temía en la predicción: el castigo llega al final, después de 144 pasos sin comer, y con γ = 0,99 eso pesa muy poco visto desde el principio (0,99^144 ≈ 0,24). El agente casi no lo nota.
+Esto encaja con lo que me temía en la predicción, el castigo llega al final, después de 144 pasos sin comer, y con γ = 0,99 eso pesa muy poco visto desde el principio (0,99^144 ≈ 0,24). El agente casi no lo nota.
 
 Además, el entrenamiento sigue siendo muy inestable. La semilla 0 estuvo atascada en 0,30 manzanas hasta los 75.000 pasos y luego saltó a 5,25. La semilla 1 llegó a 7,65 y acabó en 3,10. Con tanta variación y solo dos semillas, es difícil ver si un cambio pequeño ayuda o no.
 
-**Decisión.** Descarto esta recompensa tal como está, porque no mejora respecto a la it02. Pero la idea de fondo me sigue pareciendo buena: el problema no es castigar el hambre, sino que el castigo llega demasiado tarde. En la siguiente iteración voy a repartir el castigo a lo largo del tiempo que pasa sin comer, en lugar de darlo todo al final, para que el agente lo note desde el principio. Si no funciona tampoco, pasaré al baseline para atacar la inestabilidad.
+**Decisión.** Descarto esta recompensa tal como está, porque no mejora respecto a la it02. Pero la idea de fondo me sigue pareciendo buena, el problema no es castigar el hambre, sino que el castigo llega demasiado tarde. En la siguiente iteración voy a repartir el castigo a lo largo del tiempo que pasa sin comer, en lugar de darlo todo al final, para que el agente lo note desde el principio. Si no funciona tampoco, pasaré al baseline para atacar la inestabilidad.
+
+---
+
+## Iteración 5 · `it05_castigo_repartido`
+
+**Hipótesis.** En la it04 castigué morirse de hambre con −1, pero no cambió nada, el castigo llegaba al final, después de 144 pasos sin comer, y con γ = 0,99 eso pesa muy poco visto desde el principio. Creo que si el agente nota el castigo desde el primer paso sin comer, aprenderá que dar vueltas le sale caro y se moverá más hacia la manzana.
+
+**Cambio.** Cambio solo el momento del castigo respecto a la it04. En vez de −1 de golpe al acabar por hambre, cada paso sin comer resta un poquito (−1/144 ≈ −0,007). Si pasa los 144 pasos sin comer, el total es el mismo, −1. Comer sigue dando +1 y chocar −1. La observación es la completa y el resto sigue igual. Comparo con la it04.
+
+```
+python lab_3_3_reinforce.py --obs custom --reward custom --seeds 0,1 --steps 100000 --tag it05_castigo_repartido
+```
+
+**Predicción.** Haciendo cuentas, visto desde el principio de un periodo sin comer, el castigo de la it04 pesaba unos −0,24 y el de ahora pesa unos −0,53, o sea, algo más del doble. Además lo nota en cada paso, no solo al final. Por eso espero que el hambre baje algo, del 77 % de la it04 a algo como el 50–65 %, y que las manzanas suban un poco, a entre 4 y 7.
+
+No espero un cambio enorme, porque el entrenamiento es muy inestable y con dos semillas es difícil ver diferencias pequeñas. Tampoco creo que aparezca un comportamiento raro, chocar a propósito sigue costando −1 de golpe, que es más que pasar hambre, así que no le compensa suicidarse.
+
+Si el hambre sigue igual, querrá decir que el problema no está en la recompensa. Mi otra sospecha es que en la evaluación se elige siempre la acción más probable y la serpiente entra en bucles, algo que la recompensa no puede arreglar del todo. En ese caso pasaría al baseline para atacar la inestabilidad.
+
+**Resultado.**
+
+| Iteración | Recompensa | Manzanas | IC 95 % | Pared | Cuerpo | Hambre |
+|---|---|---|---|---|---|---|
+| it02_obs_propia | sparse | 5,77 | [2,17, 9,38] | 0 % | 27 % | 73 % |
+| it04_castigo_hambre | castigo al final | 3,58 | [1,95, 5,20] | 2 % | 22 % | 77 % |
+| it05_castigo_repartido | castigo repartido | 3,59 | [2,80, 4,38] | 4 % | 21 % | 75 % |
+
+Repartir el castigo tampoco ha cambiado nada, mismas manzanas que en la it04 (3,59 frente a 3,58) y el mismo hambre (75 % frente a 77 %). En el --watch salieron 4, 9 y 5 manzanas, dos partidas acabaron por hambre y una contra el cuerpo. Al menos no ha aparecido ningún comportamiento raro, como chocar a propósito.
+
+Lo que más me llama la atención es que, con tres recompensas distintas, el hambre está siempre en torno al 75 %. Eso me dice que el hambre no depende de la recompensa.
+
+En la última evaluación las dos semillas llegaron a unas 7 manzanas (7,00 y 6,85), pero la tabla da 3,59 porque hace la media de las tres últimas evaluaciones. Las curvas todavía estaban subiendo al acabar, así que con 100.000 pasos parece que el agente aún no ha terminado de aprender.
+
+**Decisión.** Descarto la recompensa propia y vuelvo a la sparse. He probado dos formas de castigar el hambre y ninguna mejora respecto a la it02, así que prefiero quedarme con la recompensa más sencilla.
+
+Creo que el problema del hambre está en la observación. En la evaluación la serpiente elige siempre la acción más probable, y mi observación no tiene memoria, no sabe cuánto tiempo lleva sin comer. Si vuelve a una situación que ya ha visto, hace exactamente lo mismo y se queda en un bucle. En la siguiente iteración voy a añadir a la observación cuántos pasos lleva sin comer. Así la situación no se repite exactamente (ese número va cambiando) y además el agente puede aprender a actuar de otra forma cuando lleva mucho tiempo sin comer.
