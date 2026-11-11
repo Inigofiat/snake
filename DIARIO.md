@@ -237,8 +237,35 @@ Por fin el hambre se mueve, baja del 73 % al 52 %, después de tres iteraciones 
 
 Los intervalos de la it02 y la it06 se solapan bastante, así que con dos semillas no puedo asegurar que sea mejor. Lo que más ensancha el intervalo es la diferencia entre semillas. La semilla 1 llegó a 13,50 manzanas y la semilla 0 se quedó en 4,25.
 
-**Decisión.** Me quedo con el contador de hambre: el cambio en cómo acaban las partidas apoya la idea de los bucles, aunque la mejora en manzanas la tendré que confirmar con cinco semillas.
+**Decisión.** Me quedo con el contador de hambre, el cambio en cómo acaban las partidas apoya la idea de los bucles, aunque la mejora en manzanas la tendré que confirmar con cinco semillas.
 
-Ahora el problema más evidente es la inestabilidad: con la misma configuración, una semilla come el triple que la otra. En la siguiente iteración voy a probar el baseline, que sirve precisamente para reducir la variabilidad del aprendizaje.
+Ahora el problema más evidente es la inestabilidad. Con la misma configuración, una semilla come el triple que la otra. En la siguiente iteración voy a probar el baseline, que sirve precisamente para reducir la variabilidad del aprendizaje.
 
 ---
+
+## Iteración 7 · `it07_baseline`
+
+**Hipótesis.** En la it06 la misma configuración dio resultados muy distintos según la semilla: una llegó a 13,50 manzanas y la otra se quedó en 4,25. Creo que el problema es que la señal de aprendizaje de REINFORCE es muy ruidosa. Cada acción se refuerza según el retorno de la partida entera, y ese retorno varía mucho por azar. El baseline debería reducir ese ruido, en vez de usar el retorno tal cual, usa la diferencia entre lo que pasó y lo que la red de valor esperaba desde ese estado. Así el agente aprende de si una acción salió mejor o peor de lo normal.
+
+**Cambio.** Activo el baseline (`--baseline`). Una segunda red estima el retorno esperado desde cada estado, y la política se entrena con la ventaja (retorno menos esa estimación). Normalizo la ventaja, y la red de valor aprende el retorno sin normalizar. Todo lo demás igual que en la it06. Comparo con la it06.
+
+```
+python lab_3_3_reinforce.py --obs custom --reward sparse --baseline --seeds 0,1 --steps 100000 --tag it07_baseline
+```
+
+**Predicción.** Espero que las dos semillas se parezcan más entre sí que en la it06, es decir, un intervalo más estrecho. En manzanas espero algo parecido o algo mejor, entre 7 y 12, porque con menos ruido debería aprender de forma más constante. En cómo acaban las partidas no espero grandes cambios respecto a la it06. El baseline cambia cómo aprende, no lo que ve, así que lo normal es que siga muriendo sobre todo contra su cuerpo.
+
+Hay dos cosas que podrían salir distinto. La red de valor necesita tiempo para aprender, y al principio sus estimaciones serán malas, así que puede que el inicio sea más lento. Y con solo dos semillas, medir si hay menos variabilidad es difícil, puede que las dos salgan parecidas o distintas por pura casualidad. La conclusión de verdad la sacaré con cinco semillas.
+
+**Resultado.**
+
+| Iteración | Manzanas | IC 95 % | IQM | Pared | Cuerpo | Hambre |
+|---|---|---|---|---|---|---|
+| it06_contador_hambre | 7,69 | [2,28, 13,10] | 7,69 | 2 % | 45 % | 52 % |
+| it07_baseline | 3,48 | [0,92, 6,05] | 3,48 | 2 % | 28 % | 69 % |
+
+El baseline no ha mejorado nada, al menos con dos semillas y 100.000 pasos. Las manzanas bajan de 7,69 a 3,48, aunque los intervalos se solapan, así que tampoco puedo decir que empeore de verdad. Las dos semillas siguen siendo muy distintas: la semilla 0 se queda en 1,20 manzanas y la semilla 1 llega a 7,65. El hambre vuelve a subir al 69 %, probablemente porque el agente ha aprendido menos y se queda más veces dando vueltas. En el --watch (semilla 0) salieron 2, 0 y 0 manzanas.
+
+Hay un detalle que encaja con lo que me temía: la semilla 0 aprende muy despacio, pero sin altibajos (0,35, 0,40, 1,15, 1,20). La red de valor necesita tiempo para aprender a estimar, y al principio sus estimaciones son malas, así que es posible que con 100.000 pasos no le haya dado tiempo a ayudar.
+
+**Decisión.** Con dos semillas tan distintas no puedo sacar una conclusión sobre el baseline. Como la comparación con y sin baseline hay que hacerla de todas formas con cinco semillas, paso a la fase de confirmación con mi mejor configuración (la de la it06): primero sin baseline y después con baseline, las dos con cinco semillas y 200.000 pasos. Así tendré más datos y más tiempo de entrenamiento para que la red de valor pueda aprender.
