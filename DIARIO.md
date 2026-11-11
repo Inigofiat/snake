@@ -1,7 +1,7 @@
 # Diario de iteraciones · REINFORCE en el Snake
 
 Nombre: Iñigo Fiat Sarasola
-Uso de asistentes de IA (para qué y en qué partes):
+Uso de asistentes de IA (para qué y en qué partes): Hemos usado Claude como apoyo, no como sustituto de nuestro trabajo. Nos ha ayudado a entender el código dado por el profesor, y en las dos primeras iteraciones lo usamos para pensar cómo funcionaba el ejercicio y cómo plantearlo. Durante el resto del trabajo, íbamos escribiendo nuestras ideas y lo que observábamos en los resultados de cada experimento, y Claude nos ayudaba a redactarlo de forma más clara.
 
 ## Reglas
 
@@ -421,3 +421,77 @@ Sobre los hundimientos, no puedo sacar una conclusión clara. No hay caídas tan
 **Decisión.** Descarto esta tasa de aprendizaje y me quedo con la de 0,001. Con 200.000 pasos, ir más despacio cuesta demasiado.
 
 Esta iteración me ha enseñado algo que no había visto, la diferencia entre semillas no viene solo de los hundimientos, sino también de cuándo despega cada una. Hay una primera fase en la que el agente casi no come, y lo que tarda en salir de ella depende mucho del azar. Con una tasa más pequeña esa fase se alarga, y dos semillas ni siquiera llegaron a salir. Para comprobar si los hundimientos dependen del tamaño del paso, haría falta entrenar bastante más tiempo con esta tasa. Otra idea para reducir la variabilidad sería usar más partidas en cada actualización (--batch-episodes), para que cada paso se base en una estimación con menos ruido.
+
+---
+
+## Tabla resumen
+
+Generada con `python diario.py logs/lab_3_3`. Manzanas: media de las últimas 3 evaluaciones de cada semilla. Pared/Cuerpo/Hambre: cómo acabaron esas partidas.
+
+| Iteración | Algoritmo | Obs | Recompensa | Semillas | Pasos | Manzanas | IC 95 % | IQM | Pared | Cuerpo | Hambre |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| it01_original | REINFORCE | original | sparse | 2 | 100.028 | 0,09 | [0,07, 0,12] | 0,09 | 100 % | 0 % | 0 % |
+| it02_obs_propia | REINFORCE | custom | sparse | 2 | 100.275 | 5,77 | [2,17, 9,38] | 5,77 | 0 % | 27 % | 73 % |
+| it03_sin_vecinas | REINFORCE | custom | sparse | 2 | 100.098 | 0,27 | [0,15, 0,38] | 0,27 | 0 % | 4 % | 96 % |
+| it04_castigo_hambre | REINFORCE | custom | custom | 2 | 100.323 | 3,58 | [1,95, 5,20] | 3,58 | 2 % | 22 % | 77 % |
+| it05_castigo_repartido | REINFORCE | custom | custom | 2 | 100.085 | 3,59 | [2,80, 4,38] | 3,59 | 4 % | 21 % | 75 % |
+| it06_contador_hambre | REINFORCE | custom | sparse | 2 | 100.470 | 7,69 | [2,28, 13,10] | 7,69 | 2 % | 45 % | 52 % |
+| it07_baseline | REINFORCE + baseline | custom | sparse | 2 | 100.036 | 3,48 | [0,92, 6,05] | 3,48 | 2 % | 28 % | 69 % |
+| it08_final_sin_baseline | REINFORCE | custom | sparse | 5 | 200.086 | 9,00 | [5,66, 12,34] | 9,22 | 6 % | 60 % | 34 % |
+| it09_final_con_baseline | REINFORCE + baseline | custom | sparse | 5 | 200.271 | 9,44 | [4,02, 14,86] | 8,95 | 2 % | 54 % | 44 % |
+| it10_ref_a2c | A2C | custom | sparse | 5 | 200.000 | 12,88 | [11,30, 14,51] | 12,79 | 0 % | 99 % | 1 % |
+| it10_ref_ppo | PPO | custom | sparse | 5 | 200.704 | 22,00 | [21,12, 22,86] | 22,12 | 0 % | 100 % | 0 % |
+| it11_lr_menor | REINFORCE | custom | sparse | 5 | 200.199 | 5,86 | [1,84, 9,88] | 5,01 | 1 % | 30 % | 69 % |
+
+![Comparación final](figuras/comparacion_final.png)
+
+---
+
+## Conclusiones
+
+### Qué he conseguido
+
+Mi REINFORCE ha pasado de 0,09 manzanas por partida con la observación original (prácticamente lo mismo que jugar al azar) a unas 9 manzanas con mi propia observación, confirmado con cinco semillas y 200.000 pasos. Con exactamente el mismo diseño, PPO llega a 22 manzanas y A2C a casi 13.
+
+### Cómo he llegado hasta aquí
+
+1. **La observación original no le dejaba ver nada a su alrededor (it01).** Todas las partidas acababan contra la pared.
+2. **Mi observación lo solucionó (it02).** Información relativa a la cabeza: dónde está la manzana, hacia dónde va y si las casillas de al lado están ocupadas. Los choques contra la pared desaparecieron.
+3. **Quitando las casillas de alrededor comprobé que eran la clave (it03).** Sin ellas, el agente se hundía hasta 0,27 manzanas.
+4. **El hambre no se arreglaba con la recompensa (it04 e it05).** Probé a castigar el hambre de dos formas y en las dos el hambre seguía en torno al 75 %. Con tres recompensas distintas, mismo resultado: el problema no era la recompensa.
+5. **Era un problema de la observación (it06).** Como la evaluación elige siempre la acción más probable y mi observación no tenía memoria, la serpiente podía repetir el mismo recorrido para siempre. Al añadir los pasos que lleva sin comer, el hambre bajó del 73 % al 52 %.
+6. **Con y sin baseline, el mismo resultado (it07, it08 e it09).** Con cinco semillas, 9,00 frente a 9,44 manzanas, con intervalos que se solapan casi por completo.
+7. **PPO demostró que el diseño era bueno (it10).** Con mi observación y mi recompensa llega a 22 manzanas en todas las semillas.
+8. **Bajar la tasa de aprendizaje no ayudó (it11).** El agente aprendía tan despacio que dos semillas no llegaron a despegar en 200.000 pasos.
+
+### Qué limita a mi agente
+
+Hay dos límites distintos, y PPO me ha ayudado a separarlos.
+
+**El algoritmo.** REINFORCE es muy inestable. Con la misma configuración, unas semillas llegan a 19–21 manzanas y otras se quedan por debajo de 5. He visto dos causas: semillas que aprenden y de repente se hunden (la semilla 3 de la it08 pasó de 9,30 a 1,30 manzanas), y semillas que tardan mucho en salir de la fase inicial en la que casi no comen (it11). PPO no tiene estos problemas, porque limita cuánto puede cambiar la política en cada actualización.
+
+**El diseño.** Cuando el algoritmo deja de ser el problema, como pasa con PPO, el 100 % de las partidas acaba contra el cuerpo de la serpiente. Mi observación solo mira la casilla de al lado, así que no sabe si se está metiendo en un callejón sin salida. Cuanto más come, más larga es, y más fácil es que se encierre.
+
+### Con y sin baseline
+
+Con cinco semillas no he encontrado diferencias claras: 9,00 manzanas sin baseline y 9,44 con baseline, y los intervalos se solapan casi por completo. Esperaba que el baseline hiciera el aprendizaje más estable, pero los hundimientos siguieron apareciendo. Lo que sí vi es que, con baseline, las dos mejores semillas llegaron más lejos (18,80 y 20,75 manzanas), aunque otras se quedaron muy abajo. Con estos datos, no puedo afirmar que el baseline mejore el resultado medio.
+
+### Decisiones de implementación
+
+- **Normalización.** Antes de usar los retornos para entrenar, los ajusto para que tengan media 0 y una escala parecida en todos los lotes. Sin baseline ajusto los retornos, y con baseline ajusto la ventaja (cuánto mejor o peor salió una acción de lo que se esperaba). Lo hago para que el agente no dé pasos de aprendizaje enormes solo porque en un lote ha comido muchas manzanas. La red de valor, en cambio, aprende los retornos tal cual, sin ajustar: si no, lo que tiene que aprender cambiaría de un lote a otro y nunca acertaría.
+- **Lote.** Cada actualización usa ocho partidas. Calculo los retornos de cada partida por separado, porque lo que pasa en una partida no tiene nada que ver con la siguiente, y luego hago la media sobre todos los pasos de las ocho partidas.
+- **Que la política no entrene a la red de valor.** Al calcular la ventaja uso la estimación de la red de valor como un número fijo (`detach()`). Así, cuando entreno la política, la red de valor no se toca. La red de valor solo aprende con su propio error: lo lejos que estuvo su estimación del retorno real.
+
+### Terminar por choque o por hambre
+
+Chocar es `terminated` (la partida acaba de verdad) y quedarse sin comer es `truncated` (se corta por un límite artificial).
+
+**En REINFORCE**, las dos acaban la partida igual y el retorno se calcula solo con las recompensas recibidas. Pero con la recompensa sparse hay una diferencia importante: chocar cuesta −1 y morirse de hambre cuesta 0. Para el agente, morirse de hambre es mejor que chocar. Lo vi claramente en la it03, sin información de lo que tenía alrededor, aprendió a dar vueltas sin chocar hasta que se acababa el tiempo (96 % hambre).
+
+**En el baseline**, el corte por hambre hace que el retorno real sea más bajo de lo que valdría ese estado sin límite de tiempo. Si la red de valor no sabe cuánto falta para el corte, estima mal. El contador de hambre de la it06 le da esa información. Mi implementación no corrige la truncación de ninguna otra forma, los algoritmos que estiman el valor del estado final (bootstrapping) sí suelen tratarla aparte.
+
+### Qué haría con más tiempo
+
+- **Ver más lejos que la casilla de al lado.** Por ejemplo, cuántas casillas libres tiene en cada dirección, que el enunciado permite como rasgo calculado. Es lo que limita a PPO.
+- **Más partidas por actualización** (`--batch-episodes`), para que cada paso se base en una estimación con menos ruido y haya menos hundimientos.
+- **Entrenar más tiempo con la tasa de aprendizaje baja**, para comprobar si, una vez que despega, el aprendizaje es más estable.
