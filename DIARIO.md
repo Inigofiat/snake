@@ -306,3 +306,42 @@ Las partidas acaban sobre todo contra su cuerpo (60 %), y el hambre baja al 34 %
 Un detalle que me da confianza en los datos. Los primeros 100.000 pasos de las semillas 0 y 1 son idénticos a los de la it06. Con la misma semilla, el resultado se repite.
 
 **Decisión.** Esta es mi configuración final sin baseline y la referencia para comparar. El problema que más se nota es la inestabilidad. Hundimientos como el de la semilla 3 tiran de la media hacia abajo. En la siguiente iteración pruebo exactamente lo mismo con baseline, con cinco semillas y 200.000 pasos, para ver si ahora, con más tiempo de entrenamiento, la red de valor consigue que el aprendizaje sea más estable.
+
+---
+
+## Iteración 9 · `it09_final_con_baseline`
+
+**Hipótesis.** En la it08 el agente aprende, pero de forma muy inestable. La semilla 3 llegó a 9,60 manzanas y de repente se hundió hasta 1,30, y la semilla 1 subía y bajaba mucho. Creo que esto pasa porque la señal de aprendizaje de REINFORCE es muy ruidosa. Cada acción se refuerza con el retorno de toda la partida, que varía mucho por azar. El baseline debería suavizarlo, porque compara cada resultado con lo que se esperaba desde ese estado. En la it07 no ayudó, pero solo tenía 100.000 pasos y vi que la red de valor tardaba en aprender. Con el doble de entrenamiento debería tener tiempo.
+
+**Cambio.** Activo el baseline (`--baseline`). Todo lo demás igual que en la it08. Misma observación con contador de hambre, recompensa sparse, cinco semillas y 200.000 pasos. Comparo con la it08.
+
+```
+python lab_3_3_reinforce.py --obs custom --reward sparse --baseline --seeds 0-4 --steps 200000 --tag it09_final_con_baseline
+```
+
+**Predicción.** Hay una parte que puedo predecir casi con seguridad. Los primeros 100.000 pasos de las semillas 0 y 1 deberían ser idénticos a los de la it07, porque es la misma configuración con la misma semilla. Así que la semilla 0 empezará muy despacio (en torno a 1 manzana a los 100.000 pasos) y la semilla 1 irá bastante mejor.
+
+Para el resto, espero que las curvas sean más estables que en la it08, menos hundimientos como el de la semilla 3. Por eso creo que el intervalo de confianza saldrá más estrecho. En la media no espero mucha diferencia, entre 8 y 11 manzanas, porque el baseline sirve sobre todo para que el aprendizaje sea más constante, no necesariamente para llegar más lejos. Incluso podría salir algo por debajo de la it08 si la red de valor sigue tardando en aprender, como en la it07.
+
+En cómo acaban las partidas espero lo mismo que en la it08, la mayoría contra el cuerpo, porque el baseline cambia cómo aprende, no lo que ve.
+
+Si siguen apareciendo hundimientos como el de la semilla 3, querrá decir que el baseline no basta para estabilizar el aprendizaje y que el problema puede estar en el tamaño de los pasos de aprendizaje (la tasa de aprendizaje).
+
+**Resultado.**
+
+| Iteración | Semillas | Manzanas | IC 95 % | IQM | Pared | Cuerpo | Hambre |
+|---|---|---|---|---|---|---|---|
+| it08_final_sin_baseline | 5 | 9,00 | [5,66, 12,34] | 9,22 | 6 % | 60 % | 34 % |
+| it09_final_con_baseline | 5 | 9,44 | [4,02, 14,86] | 8,95 | 2 % | 54 % | 44 % |
+
+Lo primero que he comprobado es que los primeros 100.000 pasos de las semillas 0 y 1 son exactamente iguales a los de la it07, como esperaba. Los resultados son reproducibles.
+
+Con cinco semillas, el baseline no cambia la media de forma apreciable, 9,44 frente a 9,00 manzanas, y los intervalos se solapan casi por completo. Lo que no se ha cumplido es lo que más esperaba, que el aprendizaje fuera más estable. Siguen apareciendo hundimientos, la semilla 3 pasó de 7,75 a 1,95 manzanas y ya no se recuperó, la semilla 2 bajó de 4,50 a 0,75, y la semilla 0 de 5,15 a 1,35. El intervalo incluso sale más ancho que en la it08.
+
+Lo más llamativo es lo distintas que acaban las semillas, 6,05, 18,80, 20,75, 1,70 y 6,50 manzanas en la última evaluación. Dos semillas llegan a unas 19–21 manzanas, que es lo que según las diapositivas consiguen PPO y A2C. Además, la semilla 1, una vez que aprende, se mantiene estable (18,30, 18,35, 18,80). Así que, con baseline, cuando el aprendizaje sale bien llega muy lejos, pero no evita que otras semillas se hundan. Por eso ahora el IQM (8,95) sale por debajo de la media: son las dos semillas buenas las que la suben.
+
+Las partidas siguen acabando sobre todo contra su cuerpo (54 %). En el --watch (semilla 0) salieron 5, 2 y 12 manzanas, las tres contra el cuerpo.
+
+**Decisión.** Con los datos de cinco semillas, no puedo decir que el baseline mejore el rendimiento medio, ni que haga el aprendizaje más estable. Los hundimientos siguen ahí, así que creo que el problema no es solo el ruido de la señal, sino que algunos pasos de aprendizaje son demasiado grandes y hacen que la política olvide lo aprendido. Una forma de comprobarlo sería bajar la tasa de aprendizaje.
+
+Antes de eso, hago la comparación con A2C y PPO, que es obligatoria, usando el mismo diseño de observación y recompensa. Así sabré cuánto margen hay entre mi REINFORCE y algoritmos más avanzados con el mismo diseño.
