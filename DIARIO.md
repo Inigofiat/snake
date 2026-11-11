@@ -54,22 +54,51 @@ Lo que más me ha sorprendido es cómo acaban las partidas, el 100 % contra la p
 
 ---
 
-## Iteración 2 · `it02_…`
+## Iteración 2 · `it02_obs_propia`
 
-**Hipótesis.**
+**Hipótesis.** En la it01 el 100 % de las partidas acabó contra la pared y, al verlo jugar, iba recto hasta chocar. Creo que el problema es que la observación original no le dice qué tiene alrededor, tendría que deducir dónde están las paredes a partir de su posición, y no lo consigue. Si le doy directamente esa información, debería aprender a esquivar las paredes bastante rápido y, con eso, empezar a buscar la manzana.
 
-**Cambio.**
+Todo lo demás igual que en la it01 (recompensa sparse, sin baseline, hiperparámetros por defecto).
+
+**Cambio.** Paso de la observación original a la mía (`--obs custom`), con 10 valores, todos relativos a la cabeza:
+- Posición de la manzana respecto a la cabeza (dx, dy), normalizada a [−1, 1]. (2 valores)
+- Dirección actual en one-hot. (4 valores)
+- Para cada una de las 4 direcciones, si la casilla de al lado está ocupada (pared o cuerpo).
+
+Todo lo demás igual que en la it01 (recompensa sparse, sin baseline, hiperparámetros por defecto).
 
 ```
-python experiments_3/lab_3_3_reinforce.py … --tag it02_…
+python lab_3_3_reinforce.py --obs custom --reward sparse --seeds 0,1 --steps 100000 --tag it02_obs_propia
 ```
 
-**Predicción.**
+**Predicción.** Espero una mejora grande, entre 3 y 8 manzanas por partida. En las diapositivas dicen que con una buena observación se pasa de 10, pero con 200.000 pasos, y yo uso la mitad. Lo importante para mí es que pase de casi 0 a varias manzanas, si eso ocurre, la hipótesis se confirma.
+
+En cuanto a cómo acaban las partidas, creo que va a cambiar mucho, los choques contra la pared deberían bajar muchísimo, porque ahora "ve" si tiene una pared al lado. A cambio, creo que la mayoría acabarán contra su propio cuerpo, cuanto más come, más larga es la serpiente, y como solo ve la casilla de al lado, se puede meter en un hueco sin salida sin darse cuenta. Puede que aparezca algo de hambre si se queda dando vueltas, pero espero que poco, porque ahora sabe dónde está la manzana.
+
+Si las manzanas no suben de forma clara, o sigue chocando mucho contra la pared, querría decir que el problema no era la falta de información y tendría que mirar hacia el algoritmo (por ejemplo, el baseline) o los hiperparámetros.
 
 **Resultado.**
+| Iteración | Manzanas | IC 95 % | IQM | Pared | Cuerpo | Hambre |
+|---|---|---|---|---|---|---|
+| it01_original | 0,09 | [0,07, 0,12] | 0,09 | 100 % | 0 % | 0 % |
+| it02_obs_propia | 5,77 | [2,17, 9,38] | 5,77 | 0 % | 27 % | 73 % |
 
-**Decisión.**
+La mejora es enorme: de 0,09 a 5,77 manzanas, y los intervalos de las dos iteraciones no se tocan, así que no es casualidad. Las paredes han dejado de ser un problema, 0 % de choques contra la pared, cuando antes eran el 100 %. Eso confirma que lo que le faltaba al agente era saber qué tenía alrededor.
+
+Lo que no esperaba es cómo acaban ahora las partidas, el 73 % por hambre y solo el 27 % contra el cuerpo. Yo pensaba que el problema siguiente sería encerrarse con su propio cuerpo, pero en realidad sobrevive y no come. En el --watch las tres partidas dieron 14, 0 y 23 manzanas, la de 0 acabó por hambre, dando vueltas sin ir a por la manzana.
+
+También se ve que el entrenamiento es inestable, la semilla 0 llegó a 18,35 manzanas a los 76.000 pasos y acabó en 8,90, y la semilla 1 se quedó en 4,45. Mucha diferencia entre semillas y dentro de la misma semilla.
+
+**Decisión.** Me quedo con esta observación, es claramente mejor que la original.
+
+Pero hay algo que todavía no sé. Mi observación tiene tres partes (dónde está la manzana, hacia dónde va y si las casillas de alrededor están ocupadas), y las he añadido todas a la vez. Yo creo que la mejora se debe sobre todo a la tercera parte, las casillas de alrededor, porque es la que le avisa de que tiene una pared al lado. Pero no lo he comprobado.
+
+Para comprobarlo, en la siguiente iteración voy a quitar solo esa parte y dejar todo lo demás igual. Si vuelve a chocar contra la pared, sabré que eran las casillas de alrededor las que se lo evitaban. Si no choca, me habré equivocado y la mejora vendrá de otra parte.
+
+Para más adelante me apunto el problema del hambre. Mi sospecha es que, como la evaluación elige siempre la acción más probable y la observación no tiene memoria, cuando la serpiente vuelve a una situación parecida repite lo mismo y entra en un bucle. Lo probaré después, junto con la inestabilidad, que puede mejorar con el baseline.
 
 ---
+
+## Iteración 3 · `it02_obs_propia`
 
 (Copiad la ficha para cada iteración nueva.)
