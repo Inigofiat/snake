@@ -108,7 +108,6 @@ class SnakeReward(gym.Wrapper):
         if reward == 0.0:
             reward += self.CASTIGO_HAMBRE / self.env.unwrapped.max_hunger
         return obs, reward, terminated, truncated, info
-        raise NotImplementedError("TODO 7: define tu recompensa")
 
 
 # =========================================================================== (hecho)

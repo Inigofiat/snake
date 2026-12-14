@@ -19,9 +19,15 @@ Iteraciones obligatorias (en el orden que queráis, salvo la primera):
 4. Con y sin baseline (confirmado con 5 semillas).
 5. Comparación con A2C y PPO con vuestro diseño final (5 semillas).
 
-## Tabla resumen
+## Validación en CartPole
 
-Generadla con `python experiments_3/diario.py logs/lab_3_3` y pegadla aquí al final.
+Antes de pasar al Snake compruebo que mi REINFORCE (TODO 1–5) pasa `--check` y aprende en un entorno sencillo:
+
+```
+python lab_3_3_reinforce.py --env CartPole-v1 --seeds 0 --steps 50000
+```
+
+Resultado: el retorno medio pasa de 9,4 al principio a 500 (el máximo) a los 25.000 pasos, y acaba en 480,55 a los 50.000. La implementación aprende, así que lo que pase en el Snake se deberá al diseño o a los hiperparámetros, no a un fallo del algoritmo.
 
 ---
 
@@ -63,7 +69,7 @@ Todo lo demás igual que en la it01 (recompensa sparse, sin baseline, hiperpará
 **Cambio.** Paso de la observación original a la mía (`--obs custom`), con 10 valores, todos relativos a la cabeza:
 - Posición de la manzana respecto a la cabeza (dx, dy), normalizada a [−1, 1]. (2 valores)
 - Dirección actual en one-hot. (4 valores)
-- Para cada una de las 4 direcciones, si la casilla de al lado está ocupada (pared o cuerpo).
+- Para cada una de las 4 direcciones, si la casilla de al lado está ocupada (pared o cuerpo). (4 valores) Es un **rasgo calculado**: describe el estado de las casillas vecinas, no recomienda ninguna acción ni hace ninguna búsqueda, así que cumple la regla del enunciado.
 
 Todo lo demás igual que en la it01 (recompensa sparse, sin baseline, hiperparámetros por defecto).
 

@@ -1,0 +1,12 @@
+{
+  "algo": "a2c",
+  "env": "snake",
+  "obs": "custom",
+  "reward": "sparse",
+  "grid": 12,
+  "steps": 200000,
+  "seed": 4,
+  "hiperpar\u00e1metros": "valores por defecto de SB3",
+  "obs_code": "39cce4ea",
+  "reward_code": "1b7ca22c"
+}
