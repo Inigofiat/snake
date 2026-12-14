@@ -443,22 +443,22 @@ Esta iteración nos ha enseñado algo que no habíamos visto, la diferencia entr
 
 ## Tabla resumen
 
-Generada con `python diario.py logs/lab_3_3`. Manzanas: media de las últimas 3 evaluaciones de cada semilla. Pared/Cuerpo/Hambre: cómo acabaron esas partidas.
+Generada con `python diario.py logs/lab_3_3`. Manzanas: media de las últimas 3 evaluaciones de cada semilla. Pared/Cuerpo/Hambre: cómo acabaron esas partidas. La última columna compara cada fila con la inmediatamente anterior, no con la iteración de referencia; por eso en it04, it06 e it11 marca más cambios de los reales (lo explicamos en cada una de esas iteraciones).
 
-| Iteración | Algoritmo | Obs | Recompensa | Semillas | Pasos | Manzanas | IC 95 % | IQM | Pared | Cuerpo | Hambre |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| it01_original | REINFORCE | original | sparse | 2 | 100.028 | 0,09 | [0,07, 0,12] | 0,09 | 100 % | 0 % | 0 % |
-| it02_obs_propia | REINFORCE | custom | sparse | 2 | 100.275 | 5,77 | [2,17, 9,38] | 5,77 | 0 % | 27 % | 73 % |
-| it03_sin_vecinas | REINFORCE | custom | sparse | 2 | 100.098 | 0,27 | [0,15, 0,38] | 0,27 | 0 % | 4 % | 96 % |
-| it04_castigo_hambre | REINFORCE | custom | custom | 2 | 100.323 | 3,58 | [1,95, 5,20] | 3,58 | 2 % | 22 % | 77 % |
-| it05_castigo_repartido | REINFORCE | custom | custom | 2 | 100.085 | 3,59 | [2,80, 4,38] | 3,59 | 4 % | 21 % | 75 % |
-| it06_contador_hambre | REINFORCE | custom | sparse | 2 | 100.470 | 7,69 | [2,28, 13,10] | 7,69 | 2 % | 45 % | 52 % |
-| it07_baseline | REINFORCE + baseline | custom | sparse | 2 | 100.036 | 3,48 | [0,92, 6,05] | 3,48 | 2 % | 28 % | 69 % |
-| it08_final_sin_baseline | REINFORCE | custom | sparse | 5 | 200.086 | 9,00 | [5,66, 12,34] | 9,22 | 6 % | 60 % | 34 % |
-| it09_final_con_baseline | REINFORCE + baseline | custom | sparse | 5 | 200.271 | 9,44 | [4,02, 14,86] | 8,95 | 2 % | 54 % | 44 % |
-| it10_ref_a2c | A2C | custom | sparse | 5 | 200.000 | 12,88 | [11,30, 14,51] | 12,79 | 0 % | 99 % | 1 % |
-| it10_ref_ppo | PPO | custom | sparse | 5 | 200.704 | 22,00 | [21,12, 22,86] | 22,12 | 0 % | 100 % | 0 % |
-| it11_lr_menor | REINFORCE | custom | sparse | 5 | 200.199 | 5,86 | [1,84, 9,88] | 5,01 | 1 % | 30 % | 69 % |
+| Iteración | Algoritmo | Obs | Recompensa | Semillas | Pasos | Manzanas | IC 95 % | IQM | Pared | Cuerpo | Hambre | Cambia respecto a la anterior |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| it01_original | REINFORCE | original | sparse | 2 | 100.028 | 0,09 | [0,07, 0,12] | 0,09 | 100 % | 0 % | 0 % | punto de partida |
+| it02_obs_propia | REINFORCE | custom | sparse | 2 | 100.275 | 5,77 | [2,17, 9,38] | 5,77 | 0 % | 27 % | 73 % | obs |
+| it03_sin_vecinas | REINFORCE | custom | sparse | 2 | 100.098 | 0,27 | [0,15, 0,38] | 0,27 | 0 % | 4 % | 96 % | código de la observación |
+| it04_castigo_hambre | REINFORCE | custom | custom | 2 | 100.323 | 3,58 | [1,95, 5,20] | 3,58 | 2 % | 22 % | 77 % | recompensa, código de la observación |
+| it05_castigo_repartido | REINFORCE | custom | custom | 2 | 100.085 | 3,59 | [2,80, 4,38] | 3,59 | 4 % | 21 % | 75 % | código de la recompensa |
+| it06_contador_hambre | REINFORCE | custom | sparse | 2 | 100.470 | 7,69 | [2,28, 13,10] | 7,69 | 2 % | 45 % | 52 % | recompensa, código de la observación |
+| it07_baseline | REINFORCE + baseline | custom | sparse | 2 | 100.036 | 3,48 | [0,92, 6,05] | 3,48 | 2 % | 28 % | 69 % | baseline |
+| it08_final_sin_baseline | REINFORCE | custom | sparse | 5 | 200.086 | 9,00 | [5,66, 12,34] | 9,22 | 6 % | 60 % | 34 % | baseline, pasos |
+| it09_final_con_baseline | REINFORCE + baseline | custom | sparse | 5 | 200.271 | 9,44 | [4,02, 14,86] | 8,95 | 2 % | 54 % | 44 % | baseline |
+| it10_ref_a2c | A2C | custom | sparse | 5 | 200.000 | 12,88 | [11,30, 14,51] | 12,79 | 0 % | 99 % | 1 % | algoritmo |
+| it10_ref_ppo | PPO | custom | sparse | 5 | 200.704 | 22,00 | [21,12, 22,86] | 22,12 | 0 % | 100 % | 0 % | algoritmo |
+| it11_lr_menor | REINFORCE | custom | sparse | 5 | 200.199 | 5,86 | [1,84, 9,88] | 5,01 | 1 % | 30 % | 69 % | algoritmo |
 
 ![Comparación final](figuras/comparacion_final.png)
 
